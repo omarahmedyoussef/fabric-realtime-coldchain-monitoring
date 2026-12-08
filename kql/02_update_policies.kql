@@ -1,0 +1,31 @@
+// ============================================================================
+// 02 - Parse on ingest (update policies)
+// Transactional: if parsing fails, the raw ingestion fails too, so nothing is lost silently.
+// ============================================================================
+
+.create-or-alter function with (folder = 'ingest', docstring = 'RawEvents -> Telemetry') ParseTelemetry() {
+    RawEvents
+    | where tostring(Event.event_type) == 'telemetry'
+    | project event_id = tostring(Event.event_id), device_id = tostring(Event.device_id),
+              order_id = tostring(Event.order_id), courier_id = tostring(Event.courier_id),
+              vendor_id = tostring(Event.vendor_id), city = tostring(Event.city), ts = todatetime(Event.ts),
+              temp_c = toreal(Event.temp_c), humidity = toreal(Event.humidity), lat = toreal(Event.lat),
+              lon = toreal(Event.lon), battery_pct = toint(Event.battery_pct), door_open = tobool(Event.door_open),
+              ingested_at = now()
+    | where isnotempty(event_id) and isnotnull(ts) and isnotnull(temp_c)
+}
+
+.create-or-alter function with (folder = 'ingest', docstring = 'RawEvents -> OrderEvents') ParseOrderEvents() {
+    RawEvents
+    | where tostring(Event.event_type) == 'order_status'
+    | project event_id = tostring(Event.event_id), order_id = tostring(Event.order_id),
+              device_id = tostring(Event.device_id), courier_id = tostring(Event.courier_id),
+              vendor_id = tostring(Event.vendor_id), city = tostring(Event.city), status = tostring(Event.status),
+              ts = todatetime(Event.ts), promised_ts = todatetime(Event.promised_ts),
+              is_cold_chain = tobool(Event.is_cold_chain), ingested_at = now()
+    | where isnotempty(event_id) and isnotnull(ts)
+}
+
+.alter table Telemetry policy update @'[{"IsEnabled": true, "Source": "RawEvents", "Query": "ParseTelemetry()", "IsTransactional": true, "PropagateIngestionProperties": false}]'
+
+.alter table OrderEvents policy update @'[{"IsEnabled": true, "Source": "RawEvents", "Query": "ParseOrderEvents()", "IsTransactional": true, "PropagateIngestionProperties": false}]'

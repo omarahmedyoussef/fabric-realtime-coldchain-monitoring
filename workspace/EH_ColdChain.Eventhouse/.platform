@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Eventhouse",
+    "displayName": "EH_ColdChain",
+    "description": "Eventhouse for live delivery and cold-chain telemetry"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "0db23823-c60c-4373-a1a2-15d73d669195"
+  }
+}

@@ -1,0 +1,17 @@
+// ============================================================================
+// 01 - Landing and typed tables
+// Eventstream writes every message, as-is, into RawEvents (one dynamic column).
+// Update policies (02) parse it into typed tables at ingestion time.
+// ============================================================================
+
+.create-merge table RawEvents (Event: dynamic)
+
+.create-or-alter table RawEvents ingestion json mapping 'RawEventsMapping' '[{"column":"Event","Properties":{"Path":"$"}}]'
+
+.alter-merge table RawEvents policy retention softdelete = 7d recoverability = disabled
+
+.create-merge table Telemetry (event_id: string, device_id: string, order_id: string, courier_id: string, vendor_id: string, city: string, ts: datetime, temp_c: real, humidity: real, lat: real, lon: real, battery_pct: int, door_open: bool, ingested_at: datetime)
+
+.create-merge table OrderEvents (event_id: string, order_id: string, device_id: string, courier_id: string, vendor_id: string, city: string, status: string, ts: datetime, promised_ts: datetime, is_cold_chain: bool, ingested_at: datetime)
+
+.alter-merge table Telemetry policy retention softdelete = 365d

@@ -1,0 +1,40 @@
+// ============================================================================
+// 05 - Real-Time Dashboard tiles (parameters: _startTime, _endTime, _city)
+// ============================================================================
+
+// Tile: Live cold-box temperatures (line chart, 5-minute bins)
+Telemetry5m
+| where ts between (_startTime .. _endTime) and (isempty(_city) or city == _city)
+| summarize avg_temp_c = avg(avg_temp_c), max_temp_c = max(max_temp_c) by bin(ts, 5m)
+| extend upper_limit_c = 8.0, lower_limit_c = 2.0
+| render timechart
+
+// Tile: Active excursions (table, conditional formatting on severity)
+ColdChainExcursions(_startTime, _endTime)
+| where isempty(_city) or city == _city
+| order by start_ts desc
+
+// Tile: Cold-chain compliance by pharmacy (bar chart)
+ColdChainCompliance(_startTime, _endTime)
+| where isempty(_city) or city == _city
+| project vendor_id, compliance_pct
+| render barchart
+
+// Tile: Couriers on the map (map visual, latest position per active device)
+TelemetryDedup
+| where ts > ago(15m)
+| summarize arg_max(ts, lat, lon, temp_c) by device_id, order_id
+| project lon, lat, device_id, order_id, temp_c
+
+// Tile: On-time delivery % by city (stat / column)
+OrderLatest
+| where status == 'delivered' and ts between (_startTime .. _endTime)
+| summarize on_time_pct = round(100.0 * countif(ts <= promised_ts) / count(), 1), deliveries = count() by city
+| order by on_time_pct asc
+
+// Tile: Late orders right now (table)
+LateOrders(now())
+| where state == 'open_and_late'
+
+// Tile: Device health (table)
+DeviceHealth(now())

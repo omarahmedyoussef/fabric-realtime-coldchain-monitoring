@@ -1,0 +1,21 @@
+// ============================================================================
+// 03 - Materialized views
+// Devices retry on poor mobile coverage, so the same message can arrive twice:
+// de-duplicate by event_id once, at ingestion, instead of in every query.
+// ============================================================================
+
+.create ifnotexists materialized-view with (folder = "serving", backfill = true) TelemetryDedup on table Telemetry {
+    Telemetry
+    | summarize take_any(*) by event_id
+}
+
+.create ifnotexists materialized-view with (folder = "serving", backfill = true) OrderLatest on table OrderEvents {
+    OrderEvents
+    | summarize arg_max(ts, *) by order_id
+}
+
+.create ifnotexists materialized-view with (folder = "serving", backfill = true) Telemetry5m on table Telemetry {
+    Telemetry
+    | summarize avg_temp_c = avg(temp_c), max_temp_c = max(temp_c), min_temp_c = min(temp_c), readings = count()
+        by device_id, order_id, city, bin(ts, 5m)
+}

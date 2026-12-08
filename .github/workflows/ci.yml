@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: KQL on the Kusto emulator + simulator tests
+    runs-on: ubuntu-latest
+    services:
+      kusto:
+        image: mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest
+        ports: ["8080:8080"]
+        env:
+          ACCEPT_EULA: "Y"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy==1.26.4 pytest==8.3.3
+      - name: Fabric items are in sync with kql/
+        run: |
+          python tools/build_schema.py
+          git diff --exit-code workspace/
+      - name: Tests
+        env:
+          KUSTO_URL: http://localhost:8080
+        run: pytest -q tests -rs

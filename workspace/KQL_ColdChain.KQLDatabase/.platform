@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "KQLDatabase",
+    "displayName": "KQL_ColdChain",
+    "description": "Cold-chain KQL database: raw, typed, de-duplicated and alerting layers"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f12937fb-c4a5-46ad-b296-9105b2b0f284"
+  }
+}

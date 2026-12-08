@@ -1,0 +1,3 @@
+numpy>=1.26
+azure-eventhub>=5.11   # only for --sink eventstream
+pytest>=8
